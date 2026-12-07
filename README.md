@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏮 Medina Tales — Fez story + Grandparents' farm
 
 An English-learning game set in Morocco, with two places you can travel between:
@@ -102,3 +103,6 @@ Medina_Tales/
 ├── tools/generate-voices.js re-records fallback clips (needs ffmpeg with flite)
 └── docs/full-game-spec.md   your full game specification
 ```
+=======
+# english_project
+>>>>>>> ab25c5360fec6e1d1dcb781548c4f2a4cb0e48f1
