@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Studio — Medina Tales: Fez</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎙️%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--ink:#2b1d14;--mute:#6f5a48;--paper:#fffaf0;--sand:#e9d3b0;--green:#0f6b52;--gold:#d9a73a;--red:#c0392b}
+  *{box-sizing:border-box}body{margin:0;font:600 16px/1.45 Nunito,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f3e6cf}
+  header{background:var(--green);color:#fff;padding:18px 22px}header h1{margin:0;font:700 30px Georgia,serif}header p{margin:4px 0 0;opacity:.9}
+  main{max-width:980px;margin:0 auto;padding:18px}
+  .card{background:var(--paper);border-radius:18px;padding:16px 18px;margin:12px 0;box-shadow:0 6px 20px rgba(43,29,20,.12)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;background:#fff;border:2px solid var(--sand)}
+  button.rec{background:var(--red);color:#fff;border-color:var(--red)}button.rec.on{animation:p 1s infinite}@keyframes p{50%{opacity:.55}}
+  button.main{background:var(--green);color:#fff;border-color:var(--green)}
+  button:disabled{opacity:.45;cursor:default}
+  h2{font:700 24px Georgia,serif;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+  .line{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-top:2px dashed var(--sand);padding:10px 0}
+  .line .t{font-size:17px}.line small{color:var(--mute)}.done{color:#1f7a3e}
+  .bar{height:10px;background:#f3e6cf;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#17876a,var(--gold))}
+  .warn{background:#fff3d6;border:2px solid var(--gold)}
+</style>
+</head>
+<body>
+<header><h1>🎙️ Voice Studio</h1><p>Record the characters’ lines with real voices. The game will use your recordings instead of computer voices.</p></header>
+<main>
+  <div class="card" id="intro">
+    <b>How it works</b>
+    <ol>
+      <li>Open this page the same way you open the game (best: with <code>Start-Game-Windows.bat</code> or <code>node server.js</code>, address <code>http://localhost:8080/studio.html</code>). Recordings are saved in this browser, for this address.</li>
+      <li>Click <b>● Record</b>, read the line naturally (a Moroccan accent is perfect!), then click <b>■ Stop</b>. Listen with <b>▶</b>. Record again if you want.</li>
+      <li>Ideas: ask a mother to record Mama Khadija, a grandfather for Si Abdellah, a seller from the souk for Ba Hamid…</li>
+      <li>To use the recordings on another computer: <b>Export</b> here, then <b>Import</b> on the other computer.</li>
+    </ol>
+    <p class="small">Prices with numbers (“That’s 24 dirhams”) are still spoken by the computer, because there are hundreds of them.</p>
+    <div class="tools"><button class="main" id="exp">⬇ Export recordings</button><label><button id="impb">⬆ Import recordings</button><input type="file" id="imp" accept=".json,application/json" hidden></label><a href="index.html"><button>🏮 Back to the game</button></a></div>
+    <div class="bar"><i id="prog" style="width:0"></i></div><small id="progt"></small>
+  </div>
+  <div id="list"></div>
+</main>
+<script src="js/story.js"></script>
+<script src="js/voicestore.js"></script>
+<script>
+(function(){
+  const F = window.FEZ, VS = window.VoiceStore, $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const skip = id => /^(p|d|u)_/.test(id);
+  let rec = null, chunks = [], stream = null, current = null;
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $('#intro').classList.add('warn'); $('#intro').insertAdjacentHTML('afterbegin', '<p><b>⚠ This browser cannot record here.</b> Use Chrome or Edge, and open the page through <code>http://localhost:8080/studio.html</code>.</p>'); }
+  async function render() {
+    const have = await VS.list(); const groups = {};
+    Object.entries(F.LINES).filter(([id]) => !skip(id)).forEach(([id, [who, text]]) => (groups[who] = groups[who] || []).push([id, text]));
+    const total = Object.values(groups).reduce((a, g) => a + g.length, 0), done = Object.values(groups).flat().filter(([id]) => have.has(id)).length;
+    $('#prog').style.width = (done / total * 100) + '%'; $('#progt').textContent = done + ' of ' + total + ' lines recorded';
+    $('#list').innerHTML = Object.entries(groups).map(([who, L]) => { const c = F.CHARACTERS[who];
+      return `<div class="card"><h2>${c.icon} ${esc(c.name)} <small style="font:600 14px Nunito,sans-serif;color:#6f5a48">${esc(c.role || '')}</small></h2>` +
+        L.map(([id, t]) => `<div class="line" data-id="${id}"><div><div class="t">${esc(t)}</div><small>${id}${have.has(id) ? ' · <span class="done">✔ recorded</span>' : ''}</small></div>
+        <div class="tools"><button class="rec">● Record</button><button class="play" ${have.has(id) ? '' : 'disabled'}>▶</button><button class="del" ${have.has(id) ? '' : 'disabled'}>🗑</button></div></div>`).join('') + '</div>'; }).join('');
+    document.querySelectorAll('.line').forEach(row => {
+      const id = row.dataset.id;
+      row.querySelector('.rec').onclick = e => toggle(id, e.target);
+      row.querySelector('.play').onclick = async () => { const b = await VS.get(id); if (b) new Audio(URL.createObjectURL(b)).play(); };
+      row.querySelector('.del').onclick = async () => { if (confirm('Delete this recording?')) { await VS.del(id); render(); } };
+    });
+  }
+  async function toggle(id, btn) {
+    if (rec && current === id) { rec.stop(); return; }
+    if (rec) rec.stop();
+    try { stream = stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { alert('The microphone is blocked. Allow the microphone for this page and try again.'); return; }
+    chunks = []; current = id; rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => { const b = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null; current = null; if (b.size > 1500) await VS.put(id, b); render(); };
+    rec.start(); btn.textContent = '■ Stop'; btn.classList.add('on');
+  }
+  $('#exp').onclick = async () => { const j = await VS.exportJSON(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'fez-voices.json'; a.click(); };
+  $('#impb').onclick = () => $('#imp').click();
+  $('#imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const n = await VS.importJSON(await f.text()); alert(n + ' recordings imported.'); render(); } catch (err) { alert('This file could not be read.'); } };
+  render();
+})();
+</script>
+</body>
+</html>

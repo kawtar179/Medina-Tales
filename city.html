@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medina Tales: Fez — playable demo v2</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏮%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="heads"></div>
+
+<!-- start screen -->
+<section id="start">
+  <div class="arch">
+    <p class="kicker">A playable demo · English adventure</p>
+    <h1>Medina Tales<span>Fez</span></h1>
+    <p class="lead">Live a morning in the old medina of Fez. Listen, remember, bargain, help people and write — all in English. Careful with Mama’s money… 🩴</p>
+    <label for="pname">Your name</label><input id="pname" maxlength="16" placeholder="e.g. Amine or Salma" autocomplete="off">
+    <div class="seg" role="radiogroup" aria-label="Mama calls you">
+      <button type="button" role="radio" aria-checked="true" data-g="m">habibi 👦🏽</button><button type="button" role="radio" aria-checked="false" data-g="f">habibti 👧🏽</button>
+    </div>
+    <button class="btn big" id="begin">Begin the morning →</button>
+    <p class="small"><a href="index.html">← Back to the start page</a> · <a href="studio.html">🎙 Voice Studio — record real voices for the characters</a></p>
+    <p class="small">🎧 Turn your sound on · click the ground to walk (or WASD / arrows) · click people to talk (or E)</p>
+  </div>
+</section>
+
+<!-- in-game HUD -->
+<header id="hud" hidden>
+  <div class="who"><span class="avatar">🧒🏽</span><div><b id="hname"></b><div class="xp"><i id="xpbar"></i></div><small id="xptext"></small></div></div>
+  <div class="obj" id="obj" aria-live="polite"><small>Objective</small><b id="objtext"></b></div>
+  <div class="tools">
+    <span class="chip" id="wallet" title="Your money">💰 100 dh</span>
+    <button class="chip btnchip" id="basketBtn" title="What is in your basket">🧺 <span id="bcount">0</span></button>
+    <button class="chip btnchip" id="hintBtn" title="Memory hint" hidden>💡 Hint</button>
+    <button class="chip btnchip" id="questBtn" title="Side quests" hidden>📜</button>
+    <button class="chip btnchip" id="sndBtn" title="Sound settings">🔊</button>
+    <button class="chip btnchip" id="farmBtn" title="Go to the grandparents’ farm">🌳 Farm</button>
+  </div>
+</header>
+<div id="prompt" hidden></div>
+<div id="bars" hidden><i></i><i></i></div>
+<div id="title" hidden></div>
+
+<!-- dialogue -->
+<section id="dlg" hidden aria-live="polite">
+  <div class="dbox">
+    <div class="who2"><span class="portrait" id="dpor"></span><div><b id="dname"></b><small id="drole"></small></div>
+      <div class="dctl"><button class="mini" id="drep" title="Listen again">🔊</button><button class="mini" id="dslow" title="Listen slowly">🐢</button></div></div>
+    <p id="dtext"></p>
+    <div id="dextra"></div>
+    <div class="dfoot"><button class="btn" id="dnext">Continue ▸</button></div>
+  </div>
+</section>
+
+<div id="panel" hidden><div class="pbox" role="dialog" aria-modal="true"><button class="x" id="pclose" aria-label="Close">✕</button><div id="pcont"></div></div></div>
+<div id="toast" hidden role="status"></div>
+<div id="travel" hidden><div class="tmsg">To the countryside!<small>Jeddi and Jedda are waiting for you…</small></div><div class="road"></div><div class="taxi">🚕</div></div>
+<div id="memo" hidden></div>
+
+<script src="js/lib/three.min.js"></script>
+<script src="js/data/words.js"></script>
+<script src="js/writing-checker.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/story.js"></script>
+<script src="js/order.js"></script>
+<script src="js/bargain.js"></script>
+<script src="js/voicestore.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/people.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "medina-tales",
+  "version": "0.3.0",
+  "description": "Medina Tales: learn English in Morocco \u2014 story in Fez (city) + daily practice at the grandparents\u2019 farm (countryside).",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/demo.test.js && node farm/tests/writing.test.js && node farm/tests/listening.test.js && node farm/tests/project.test.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "UNLICENSED"
+}
