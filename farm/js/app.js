@@ -23,7 +23,7 @@
   const CAT_COLOR = { overall: '#008a17', writing: '#257de0', listening: '#f47230', reading: '#00b894', vocabulary: '#6a4ce2', grammar: '#ec4647' };
   const ISSUE_CAT = { spelling: 'Spelling', grammar: 'Grammar', missing: 'Missing word', order: 'Word order', punctuation: 'Punctuation & capitals' };
 
-  let uid = 0, me = null, role = 'student', page = null, D = load();
+  let uid = 0, me = null, page = null, D = load();
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -40,7 +40,7 @@
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(K)); } catch (e) { }
     if (!d || !d.users) d = seed();
-    if (!d.seeded) { const sd = seed(); Object.keys(sd.users).forEach(k => { if (!d.users[k] || (!d.users[k].pw && !(d.users[k].errors || []).length)) d.users[k] = Object.assign(sd.users[k], d.users[k] && d.users[k].city ? { city: d.users[k].city } : {}); }); d.seeded = true; }
+    Object.keys(d.users).forEach(k => { if (d.users[k].demo) delete d.users[k]; else delete d.users[k].pw; });   // no demo students and no passwords any more
     Object.values(d.users).forEach(u => {                     // upgrade older saves
       u.errors = u.errors || []; u.pts = u.pts || 0;
       u.errors.forEach(e => { e.cat = catOf(e); if (!e.z) e.z = 'barn'; });
@@ -49,20 +49,8 @@
     });
     d.v = 2; return d;
   }
-  function seed() {
-    const st = (w, l, r, v, g) => ({ writing: { a: w[0], c: w[1] }, listening: { a: l[0], c: l[1] }, reading: { a: r[0], c: r[1] }, vocabulary: { a: v[0], c: v[1] }, grammar: { a: g[0], c: g[1] } });
-    return { v: 2, users: {
-      Sara: { pw: 'demo', pts: 64, demo: true, last: Date.now() - 864e5, stats: st([8, 5], [10, 7], [9, 8], [12, 10], [15, 10]), errors: [
-        mk('Present Simple', 'She go to school.', 'She goes to school.', { fixed: true, cat: 'grammar' }), mk('Present Simple', 'He play football.', 'He plays football.', { cat: 'grammar' }),
-        mk('Articles', 'I have a apple.', 'I have an apple.', { z: 'orchard', cat: 'writing', fixed: true }), mk('Past Simple', 'I didn’t went there.', 'I didn’t go there.', { cat: 'grammar' }),
-        mk('Listening', '🔊 Type what you hear', 'The horse is eating fresh grass.', { z: 'coop', cat: 'listening', audio: 'd4', ask: 'Listen and type the sentence' }),
-        mk('Reading', 'The lost duck — Where did Leo find the duck?', 'In the vegetable garden', { z: 'cottage', cat: 'reading', opts: ['In the barn', 'Behind the greenhouse', 'In the vegetable garden'], ask: 'Choose the right answer' })] },
-      Youssef: { pw: 'demo', pts: 25, demo: true, last: Date.now() - 3 * 864e5, stats: st([6, 2], [6, 3], [3, 2], [8, 7], [9, 5]), errors: [
-        mk('Present Simple', 'She work here.', 'She works here.', { cat: 'grammar' }), mk('Present Simple', 'It rain today.', 'It rains today.', { cat: 'grammar', fixed: true }),
-        mk('Comparatives', 'This is more better.', 'This is better.', { z: 'orchard', cat: 'writing' }), mk('Spelling', 'I recieved a leter.', 'I received a letter.', { z: 'orchard', cat: 'writing' }),
-        mk('Listening', '🔊 Which word did you hear?', 'sheep', { z: 'coop', cat: 'listening', audio: 'p3', opts: ['ship', 'sheep', 'shop'], ask: 'Listen and choose' })] }
-    } };
-  }
+  function seed() { return { v: 2, users: {} }; }
+
   function save() { try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) { } }
   function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2800); }
   function addPts(n) { U().pts += n; save(); paint(); }
@@ -70,21 +58,23 @@
   function record(cat, ok) { const u = U(); if (!u) return; u.stats[cat].a++; if (ok) u.stats[cat].c++; u.last = Date.now(); save(); }
 
   /* ---------- login ---------- */
-  $$('.seg button').forEach(b => b.onclick = () => { $$('.seg button').forEach(x => x.setAttribute('aria-checked', x === b)); role = b.dataset.role; $('#role').value = role; $('#pw').placeholder = role === 'teacher' ? 'Teacher password (any)' : 'New name? Choose a password'; });
+  let gender = 'm';
+  const pickG = v => { gender = v === 'f' ? 'f' : 'm'; $$('#gseg button').forEach(x => x.setAttribute('aria-checked', x.dataset.g === gender)); };
+  $$('#gseg button').forEach(b => b.onclick = () => pickG(b.dataset.g));
   const go = () => {
-    const n = $('#name').value.trim(), p = $('#pw').value, r = $('#role').value, m = $('#lerr');
-    if (!n || !p) { m.textContent = 'Enter your name and password.'; return; }
-    if (r === 'student') { const u = D.users[n]; if (u && u.pw !== p) { m.textContent = 'Wrong password for this name.'; return; } if (!u) D.users[n] = { pw: p, pts: 0, errors: [], stats: emptyStats(), last: Date.now() }; save(); }
-    m.textContent = ''; window.Profile && Profile.setSession({ name: n, role: r, g: 'm' }); enterAs(n, r);
+    const n = $('#name').value.trim().replace(/\s+/g, ' ').slice(0, 16), m = $('#lerr');
+    if (!n) { m.textContent = 'Type the name you want to be called.'; $('#name').focus(); return; }
+    m.textContent = ''; window.Profile && Profile.setSession({ name: n, g: gender }); enterAs(n);
   };
-  function enterAs(n, r) {
-    me = n; role = r; page = null; $('#login').hidden = true;
-    if (r === 'teacher') { $('#teacher').hidden = false; paintT(); }
-    else { if (!D.users[n]) { D.users[n] = { pw: '', pts: 0, errors: [], stats: emptyStats(), last: Date.now() }; save(); }
-      $('#farm').hidden = false; start3D(); paint(); const w = wordOfDay(); toast('👵🏽 Jedda: Ahlan, ' + n + '! Welcome to the farm. Word of the day: ' + w[0] + ' ' + w[1]); }
+  function enterAs(n) {
+    me = n; page = null; $('#login').hidden = true;
+    if (!D.users[n]) { D.users[n] = { pts: 0, errors: [], stats: emptyStats(), last: Date.now() }; save(); }
+    const girl = window.Profile ? Profile.gender() === 'f' : gender === 'f';
+    $('#avatar').textContent = girl ? '👩🏽‍🌾' : '👨🏽‍🌾';
+    $('#farm').hidden = false; start3D(); paint(); const w = wordOfDay(); toast('👵🏽 Jedda: Ahlan, ' + n + (girl ? ', habibti' : ', habibi') + '! Welcome to the farm. Word of the day: ' + w[0] + ' ' + w[1]);
   }
-  $('#go').onclick = go; ['#name', '#pw'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
-  ['#out1', '#out2'].forEach(s => $(s).onclick = () => { if (window.Profile) { Profile.logout(); location.href = '../index.html'; return; } me = null; page = null; AU.stop(); closeM(true); W3.stop(); $('#gl').hidden = true; $('#nogl').hidden = true; ['#farm', '#teacher', '#zpage'].forEach(x => $(x).hidden = true); $('#login').hidden = false; $('#pw').value = ''; });
+  $('#go').onclick = go; $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('#out1').onclick = () => { if (window.Profile) { Profile.logout(); location.href = '../index.html'; return; } me = null; page = null; AU.stop(); closeM(true); W3.stop(); $('#gl').hidden = true; $('#nogl').hidden = true; ['#farm', '#zpage'].forEach(x => $(x).hidden = true); $('#login').hidden = false; $('#name').value = ''; };
 
   /* ---------- 3D ---------- */
   let ok3 = false;
@@ -97,10 +87,10 @@
 
   /* ---------- farm HUD ---------- */
   function paint() {
-    if (!me || role !== 'student') return; const u = U(), L = lvl(u.pts), nx = LEVELS[L], pr = nx ? (u.pts - LEVELS[L - 1]) / (nx - LEVELS[L - 1]) : 1, open = u.errors.filter(e => !e.fixed);
+    if (!me) return; const u = U(), L = lvl(u.pts), nx = LEVELS[L], pr = nx ? (u.pts - LEVELS[L - 1]) / (nx - LEVELS[L - 1]) : 1, open = u.errors.filter(e => !e.fixed);
     $('#hello').textContent = 'Welcome, ' + me + '!'; $('#xp').style.width = Math.round(pr * 100) + '%'; $('#xpbar').setAttribute('aria-valuenow', Math.round(pr * 100));
     $('#xpt').textContent = 'Farm level ' + L + (nx ? ' · ' + (nx - u.pts) + ' points to level ' + (L + 1) : ' · maximum level');
-    $('#cPts').textContent = '⭐ ' + u.pts; $('#cErr').textContent = '🌱 ' + open.length + ' to fix';
+    const spend = Math.max(0, u.pts - ((u.shop && u.shop.spent) || 0)); $('#cPts').textContent = '⭐ ' + spend; $('#cPts').title = spend + ' stars to spend in the Fez star shop (your farm level counts all ' + u.pts + ' stars you earned)'; $('#cErr').textContent = '🌱 ' + open.length + ' to fix';
     if ($('#modal').hidden && ok3) W3.poke();
     if (ok3) { W3.setLevel(L); Object.keys(Z).forEach(k => { const lock = L < Z[k].lv, n = open.filter(e => e.z === k).length; W3.setLabel(k, `<span class="ic">${lock ? '🔒' : Z[k].e}</span>${esc(Z[k].n)}${n && !lock ? `<span class="n">${n}</span>` : ''}`, lock); }); W3.showLabels(!page); }
     $('#zlist').innerHTML = Object.keys(Z).map(k => `<button class="btn alt" data-z="${k}" aria-disabled="${L < Z[k].lv}">${L < Z[k].lv ? '🔒' : Z[k].e} ${Z[k].n}</button>`).join('');
@@ -111,7 +101,7 @@
   /* ---------- modal ---------- */
   let lastFocus = null, onClose = null;
   function openM(h, after) { if ($('#modal').hidden) lastFocus = document.activeElement; $('#mcont').innerHTML = h; $('#modal').hidden = false; $('#mbox').scrollTop = 0; onClose = after || null; const f = $('#mcont [autofocus]'); (f || $('#mclose')).focus(); }
-  function closeM(silent) { if ($('#modal').hidden) return; AU.stop(); $('#modal').hidden = true; const cb = onClose; onClose = null; if (cb) cb(); if (!silent) { paint(); if (role === 'teacher') paintT(); if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
+  function closeM(silent) { if ($('#modal').hidden) return; AU.stop(); $('#modal').hidden = true; const cb = onClose; onClose = null; if (cb) cb(); if (!silent) { paint(); if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
   $('#mclose').onclick = () => closeM();
   $('#dailyBtn').onclick = () => dailyPanel();
   $('#cityBtn').onclick = () => { $('#travel').hidden = false; setTimeout(() => location.href = '../city.html', 1700); }; $('#modal').onclick = e => { if (e.target.id === 'modal') closeM(); };
@@ -195,7 +185,7 @@
   const today = () => new Date().toISOString().slice(0, 10);
   function daily() { const u = U(); if (!u.daily || u.daily.date !== today()) u.daily = { date: today(), done: [], fixed: 0 }; return u.daily; }
   function markDaily(task) {
-    if (role !== 'student' || !me) return; const d = daily(), u = U(); if (d.done.includes(task)) return; d.done.push(task); toast('📅 Daily plan: ' + DAILY.find(x => x[0] === task)[1].slice(2) + ' ✔ (' + d.done.length + '/' + DAILY.length + ')');
+    if (!me) return; const d = daily(), u = U(); if (d.done.includes(task)) return; d.done.push(task); toast('📅 Daily plan: ' + DAILY.find(x => x[0] === task)[1].slice(2) + ' ✔ (' + d.done.length + '/' + DAILY.length + ')');
     if (d.done.length === 3) { const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); u.streak = u.lastStreak === y ? (u.streak || 0) + 1 : (u.lastStreak === today() ? u.streak : 1); u.lastStreak = today(); u.pts += 5; toast('🔥 Daily streak: ' + u.streak + ' day' + (u.streak > 1 ? 's' : '') + '! +5 ⭐'); }
     save(); paint();
   }
@@ -413,64 +403,9 @@
     step();
   }
 
-  /* ======================================================================
-     TEACHER DASHBOARD — progress rings from real student data
-     mastery % = (answers right first time + mistakes corrected later) / all answers
-     ====================================================================== */
-  function skill(users, cat) {
-    let a = 0, c = 0, fixed = 0, open = 0;
-    users.forEach(u => {
-      const keys = cat === 'overall' ? CATS.map(x => x.k) : [cat];
-      keys.forEach(k => { a += u.stats[k].a; c += u.stats[k].c; });
-      u.errors.forEach(e => { if (cat === 'overall' || e.cat === cat) { if (e.fixed) fixed++; else open++; } });
-    });
-    const right = Math.min(a, c + fixed);
-    return { a, c, fixed, open, pct: a ? Math.round(right / a * 100) : null, first: a ? Math.round(c / a * 100) : null };
-  }
-  function ringSVG(pct, color, size, stroke, label) {
-    const r = (100 - stroke) / 2, L = 2 * Math.PI * r, off = pct == null ? L : L * (1 - pct / 100);
-    return `<svg viewBox="0 0 100 100" ${size ? `width="${size}" height="${size}"` : ''} role="img" aria-label="${esc(label)}"><circle class="track" cx="50" cy="50" r="${r}" fill="none" stroke-width="${stroke}" stroke="#e8efdc"/>
-      <circle class="arc" cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${L.toFixed(2)}" stroke-dashoffset="${L.toFixed(2)}" data-off="${off.toFixed(2)}" transform="rotate(-90 50 50)"/>
-      ${size ? '' : pct == null ? '<text class="none" x="50" y="55" text-anchor="middle">No data</text>' : `<text class="pct" x="50" y="59" text-anchor="middle">${pct}%</text>`}</svg>`;
-  }
-  function paintT() {
-    const all = Object.entries(D.users); const sel = $('#tsel'); const cur = sel.value || '*';
-    sel.innerHTML = `<option value="*">👩‍🌾 Whole class (${all.length})</option>` + all.map(([n]) => `<option value="${esc(n)}">${esc(n)}${D.users[n].demo ? ' (demo)' : ''}</option>`).join('');
-    sel.value = D.users[cur] ? cur : '*'; sel.onchange = paintT;
-    const who = sel.value === '*' ? all.map(x => x[1]) : [D.users[sel.value]];
-    const list = [{ k: 'overall', n: 'Overall', e: '🌳' }].concat(CATS);
-    $('#trings').innerHTML = list.map(c => {
-      const s = skill(who, c.k); const txt = s.pct == null ? 'No answers yet' : `${Math.min(s.a, s.c + s.fixed)} of ${s.a} answers right · ${s.fixed} fixed later`;
-      return `<div class="ring${c.k === 'overall' ? ' main' : ''}" style="--c:${CAT_COLOR[c.k]}" tabindex="0" data-tip="${esc(c.n + ': ' + (s.pct == null ? 'no answers yet' : s.pct + '% mastered · ' + s.first + '% right first time · ' + s.open + ' mistake' + (s.open === 1 ? '' : 's') + ' still open'))}">
-        ${ringSVG(s.pct, CAT_COLOR[c.k], 0, 12, c.n + ' ' + (s.pct == null ? 'no data' : s.pct + ' percent'))}<h3>${c.e} ${c.n}</h3><p>${txt}</p></div>`;
-    }).join('');
-    requestAnimationFrame(() => requestAnimationFrame(() => $$('#trings .arc, #tstud .arc').forEach(a => a.style.strokeDashoffset = a.dataset.off)));
-    // open mistakes by topic
-    const cnt = {}; who.forEach(u => u.errors.forEach(e => { if (!e.fixed) cnt[e.type] = (cnt[e.type] || 0) + 1; }));
-    const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = rows.length ? rows[0][1] : 1;
-    $('#tclass').innerHTML = rows.length ? rows.map(r => `<div class="tbar"><span class="l">${esc(r[0])}</span><div class="bar"><i style="width:${r[1] / mx * 100}%"></i></div><b>${r[1]}</b></div>`).join('') + `<p>Most frequent open mistake: <b>${esc(rows[0][0])}</b>. Consider re-explaining it. 💡</p>` : '<p>No open mistakes. 🌸</p>';
-    // students table
-    $('#tstud').innerHTML = '<table><tr><th>Student</th><th>Overall</th>' + CATS.map(c => `<th title="${c.n}">${c.e}</th>`).join('') + '<th>Lvl</th><th>⭐</th><th title="open / fixed">🌱 / 🌸</th><th title="Fez story missions completed · story XP">🏙</th><th title="daily streak">🔥</th><th></th></tr>' +
-      all.map(([n, u]) => { const o = skill([u], 'overall'); return `<tr><td><b>${esc(n)}</b>${u.demo ? ' <small>(demo)</small>' : ''}</td><td><span class="mini">${ringSVG(o.pct, CAT_COLOR.overall, 34, 16, 'overall')}${o.pct == null ? '—' : o.pct + '%'}</span></td>` +
-        CATS.map(c => { const s = skill([u], c.k); return `<td><span class="sk${s.pct == null ? ' na' : ''}" style="--c:${CAT_COLOR[c.k]}" title="${c.n}">${s.pct == null ? '—' : s.pct + '%'}</span></td>`; }).join('') +
-        `<td>${lvl(u.pts)}</td><td>${u.pts}</td><td title="still open / corrected">${u.errors.filter(e => !e.fixed).length} / ${u.errors.filter(e => e.fixed).length}</td><td title="story missions · XP">${u.city ? u.city.missions + ' · ' + u.city.xp : '—'}</td><td>${u.streak || 0}</td><td><button class="btn alt sm" data-s="${esc(n)}">View</button></td></tr>`; }).join('') + '</table>';
-    $$('[data-s]').forEach(b => b.onclick = () => {
-      const u = D.users[b.dataset.s];
-      openM(`<h2 id="mt">${esc(b.dataset.s)}’s journey</h2><p class="intro">${u.errors.filter(e => e.fixed).length} corrected 🌸 · ${u.errors.filter(e => !e.fixed).length} still growing 🌱</p>` + (u.errors.length ? u.errors.slice().reverse().map(e => `<div class="pl"><span class="em">${e.fixed ? '🌸' : '🌱'}</span><div class="b"><small>${CATS.find(c => c.k === e.cat).e} ${esc(e.type)}</small><div>${esc(e.prompt)}</div><small>Correct: ${esc(e.correct)}</small></div></div>`).join('') : '<p>No mistakes recorded yet.</p>'));
-    });
-    // hover tooltips on rings
-    const tip = $('#tip');
-    $$('#trings .ring').forEach(r => {
-      const show = (x, y) => { tip.textContent = r.dataset.tip; tip.hidden = false; tip.style.left = Math.min(x + 14, innerWidth - 270) + 'px'; tip.style.top = (y + 14) + 'px'; };
-      r.onmousemove = e => show(e.clientX, e.clientY); r.onmouseleave = r.onblur = () => tip.hidden = true;
-      r.onfocus = () => { const b = r.getBoundingClientRect(); show(b.left, b.bottom - 10); };
-    });
-  }
-
   // for automated tests / debugging in the browser console
-  window.MF = { get data() { return D; }, openZone, runCheck, paintT, skill: (n, c) => skill([D.users[n]], c), vocabRound, dailyPanel, markDaily };
+  window.MF = { get data() { return D; }, openZone, runCheck, vocabRound, dailyPanel, markDaily };
   /* arriving from the hub: log in automatically */
   { const qp = new URLSearchParams(location.search), ses = window.Profile && Profile.session();
-    if (qp.get('teacher') && ses && ses.role === 'teacher') enterAs(ses.name, 'teacher');
-    else if (ses && ses.role === 'student') enterAs(ses.name, 'student'); }
+    if (ses && ses.name) enterAs(ses.name); else if (ses) pickG(ses.g); void qp; }
 })();

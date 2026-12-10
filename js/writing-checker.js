@@ -38,7 +38,7 @@
     "litre litres travelled travelling traveller cancelled cancelling labelled modelling programme programmes grey mum mums maths pyjamas cheque tyre tyres " +
     "jewellery cosy plough aluminium organise organised organising realise realised realising recognise recognised apologise apologised analyse analysed " +
     "practise practised licence defence offence catalogue dialogue enrol enrolment fulfil skilful sceptical moustache aeroplane kerb storey whilst amongst learnt " +
-    "spelt dreamt burnt spoilt").split(' ');
+    "spelt dreamt burnt spoilt café cafés msemen harcha ronda souk souks riad riads couscous tagine tagines medina hammam djellaba").split(' ');
   const contractions = new Set(EXTRA.filter(w => w.includes("'")));
 
   function inDict(w) {

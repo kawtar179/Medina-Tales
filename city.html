@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Medina Tales: Fez — playable demo v2</title>
+<title>Medina Tales: Fez — a week in the medina</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏮%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
@@ -18,12 +18,14 @@
   <div class="arch">
     <p class="kicker">A playable demo · English adventure</p>
     <h1>Medina Tales<span>Fez</span></h1>
-    <p class="lead">Live a morning in the old medina of Fez. Listen, remember, bargain, help people and write — all in English. Careful with Mama’s money… 🩴</p>
+    <p class="lead">A week in the old medina of Fez: the souk, the school, the café… and a missing bracelet. Listen, remember, bargain, help people and write — all in English. 🩴</p>
     <label for="pname">Your name</label><input id="pname" maxlength="16" placeholder="e.g. Amine or Salma" autocomplete="off">
     <div class="seg" role="radiogroup" aria-label="Mama calls you">
       <button type="button" role="radio" aria-checked="true" data-g="m">habibi 👦🏽</button><button type="button" role="radio" aria-checked="false" data-g="f">habibti 👧🏽</button>
     </div>
+    <label>Choose a day</label><div class="days" id="days"></div>
     <button class="btn big" id="begin">Begin the morning →</button>
+    <button class="btn gold" id="shopStart" type="button">⭐ Star shop — spend your farm stars on outfits and perks</button>
     <p class="small"><a href="index.html">← Back to the start page</a> · <a href="studio.html">🎙 Voice Studio — record real voices for the characters</a></p>
     <p class="small">🎧 Turn your sound on · click the ground to walk (or WASD / arrows) · click people to talk (or E)</p>
   </div>
@@ -38,6 +40,8 @@
     <button class="chip btnchip" id="basketBtn" title="What is in your basket">🧺 <span id="bcount">0</span></button>
     <button class="chip btnchip" id="hintBtn" title="Memory hint" hidden>💡 Hint</button>
     <button class="chip btnchip" id="questBtn" title="Side quests" hidden>📜</button>
+    <button class="chip btnchip" id="clueBtn" title="The bracelet mystery: your clues" hidden>🔎 <span id="clueN">0</span></button>
+    <button class="chip btnchip" id="shopBtn" title="Star shop: spend the stars you earned at the farm">⭐ <span id="starN">0</span></button>
     <button class="chip btnchip" id="sndBtn" title="Sound settings">🔊</button>
     <button class="chip btnchip" id="farmBtn" title="Go to the grandparents’ farm">🌳 Farm</button>
   </div>
@@ -67,13 +71,20 @@
 <script src="js/writing-checker.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/story.js"></script>
+<script src="js/week-data.js"></script>
+<script src="js/week-data2.js"></script>
 <script src="js/order.js"></script>
 <script src="js/bargain.js"></script>
 <script src="js/voicestore.js"></script>
+<script src="js/voice-pro-list.js"></script>
+<script src="js/darija.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/people.js"></script>
 <script src="js/world.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/game.js"></script>
+<script src="js/week.js"></script>
+<script src="js/week2.js"></script>
 </body>
 </html>

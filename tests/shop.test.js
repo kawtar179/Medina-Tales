@@ -1,0 +1,26 @@
+/* Checks for the star shop: stars earned at the farm, spent in Fez. */
+const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+require('../js/profile.js'); const SH = require('../js/shop.js'); const P = globalThis.Profile;
+const fs = require('fs'), path = require('path');
+let pass = 0, fail = 0; const ok = (c, l) => { if (c) pass++; else { fail++; console.log('  ✗ ' + l); } };
+console.log('Star shop');
+ok(SH.stars('Nobody') === 0 && !P.data(), 'reading the shop for an unknown name creates no player');
+const d = P.user('Kenza'); d.users.Kenza.pts = 50; P.save(d);
+ok(SH.stars('Kenza') === 50, 'farm stars can be spent');
+ok(SH.buy('Kenza', 'kaftan').ok && SH.stars('Kenza') === 15, 'buying costs stars');
+ok(P.data().users.Kenza.pts === 50, 'the farm level keeps every star earned');
+ok(SH.wearing('Kenza').top === 'kaftan', 'a new outfit is worn at once');
+ok(SH.buy('Kenza', 'kaftan').why === 'owned', 'an outfit is bought only once');
+ok(SH.buy('Kenza', 'tarbouch').why === 'stars', 'not enough stars');
+ok(SH.buy('Kenza', 'money').ok && SH.perks('Kenza').money === 1, 'perks are counted');
+ok(SH.use('Kenza', 'money') && !SH.use('Kenza', 'money'), 'a perk is used once');
+let L = SH.look('Kenza', 'f'); ok(L.robe === '#7a3f8a' && L.skirt === null, 'the kaftan replaces the dress');
+ok(!SH.look('Kenza', 'm').robe, 'a girl’s kaftan does not show on a boy');
+ok(SH.toggle('Kenza', 'kaftan') && !SH.wearing('Kenza').top, 'take an outfit off');
+d.users.Kenza = P.data().users.Kenza; d.users.Kenza.pts = 200; P.save(d);
+SH.buy('Kenza', 'flowers'); SH.buy('Kenza', 'cap'); L = SH.look('Kenza', 'f'); ok(L.cap && L.hairband === null, 'a hat replaces the hair band');
+ok(SH.OUTFITS.every(o => o.price > 0 && o.slot && o.look) && SH.PERKS.length === 3, 'items are complete');
+const game = fs.readFileSync(path.join(__dirname, '..', 'js/game.js'), 'utf8'), week = fs.readFileSync(path.join(__dirname, '..', 'js/week.js'), 'utf8');
+ok(/SH\.use\(S\.name, 'tea'\)/.test(game) && /SH\.use\(S\.name, 'money'\)/.test(game) && /SH\.use\(S\.name, 'book'\)/.test(game) && /StarShop\.use\(s\.name, 'money'\)/.test(week), 'every perk does something in the game');
+ok(/id="shopBtn"/.test(fs.readFileSync(path.join(__dirname, '..', 'city.html'), 'utf8')), 'the shop button is in Fez');
+console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) process.exit(1);

@@ -56,24 +56,22 @@
   <p class="tag">Learn English by living in Morocco — a story in the city, daily practice in the countryside.</p>
 
   <section class="card login" id="loginBox">
-    <div class="seg" role="radiogroup" aria-label="I am a"><button type="button" role="radio" aria-checked="true" data-r="student">🧒🏽 Student</button><button type="button" role="radio" aria-checked="false" data-r="teacher">🧑‍🏫 Teacher</button></div>
-    <label for="nm">Name</label><input id="nm" autocomplete="username" placeholder="Your name">
-    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="New name? Choose a password">
-    <div id="gwrap"><label>In the story, Mama calls you…</label><div class="seg" id="gseg"><button type="button" role="radio" aria-checked="true" data-g="m">habibi 👦🏽</button><button type="button" role="radio" aria-checked="false" data-g="f">habibti 👧🏽</button></div></div>
+    <label for="nm">What should we call you?</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Your name, e.g. Amine or Salma">
+    <label>In the story, Mama calls you…</label><div class="seg" id="gseg" role="radiogroup" aria-label="Mama calls you"><button type="button" role="radio" aria-checked="true" data-g="m">habibi 👦🏽 (boy)</button><button type="button" role="radio" aria-checked="false" data-g="f">habibti 👧🏽 (girl)</button></div>
     <div class="err" id="err" role="alert"></div>
-    <button class="btn" id="enter" style="width:100%">Enter →</button>
-    <p class="small">Demo students: Sara and Youssef (password <b>demo</b>)</p>
+    <button class="btn" id="enter" style="width:100%">Let’s go →</button>
+    <p class="small">No account and no password: just your name. Everyone in the story will call you by it.</p>
   </section>
 
   <section id="choose" hidden>
-    <div class="card who" style="margin-bottom:18px"><div>Hello, <b id="hello"></b>! Where do you want to go today?<div class="stats" id="stats"></div></div><button class="btn alt" id="out">Log out</button></div>
+    <div class="card who" style="margin-bottom:18px"><div>Hello, <b id="hello"></b>! Where do you want to go today?<div class="stats" id="stats"></div></div><button class="btn alt" id="out">Change player</button></div>
     <div class="places">
       <button class="place" id="goCity">
         <svg class="art" viewBox="0 0 400 190" aria-hidden="true"><rect width="400" height="190" fill="#f2c79a"/><circle cx="330" cy="50" r="26" fill="#ffe08a"/>
           <rect x="20" y="70" width="70" height="120" fill="#e3bf8f"/><rect x="95" y="50" width="60" height="140" fill="#d3a774"/><rect x="250" y="80" width="80" height="110" fill="#e3bf8f"/><rect x="335" y="60" width="50" height="130" fill="#d3a774"/>
           <rect x="175" y="20" width="44" height="170" fill="#e9d3b0"/><rect x="175" y="50" width="44" height="18" fill="#1d7a5a"/><polygon points="170,20 197,0 224,20" fill="#1d7a5a"/>
           <path d="M120 190 v-50 a22 22 0 0 1 44 0 v50z" fill="#1d5fa8"/><rect x="40" y="110" width="20" height="26" fill="#7a4325"/><rect x="270" y="110" width="40" height="14" fill="#c0392b"/><rect x="270" y="124" width="40" height="6" fill="#f4efe4"/></svg>
-        <div class="txt"><h2>🏙 Fez — story time</h2><p>Live the story in the medina: Mama’s shopping list, bargaining in the souk, the neighbours… Listen, remember, talk and write.</p><span class="pill">Mission 1 · A2 → B1</span></div>
+        <div class="txt"><h2>🏙 Fez — story time</h2><p>A whole week in the medina: the souk, school, Café Yassine, a night at Dar Chouafa, the hammam… and a missing gold bracelet.</p><span class="pill">Monday → Saturday · A2 → B1</span></div>
       </button>
       <button class="place" id="goFarm">
         <svg class="art" viewBox="0 0 400 190" aria-hidden="true"><rect width="400" height="190" fill="#bfe3f5"/><path d="M0 110 L70 50 L130 95 L200 40 L270 100 L340 55 L400 90 V190 H0Z" fill="#b7a2c9"/><path d="M60 59 L70 50 L80 58Z M190 48 L200 40 L210 48Z M330 63 L340 55 L350 63Z" fill="#fff"/>
@@ -91,28 +89,22 @@
 <script src="js/profile.js"></script>
 <script>
 (function(){
-  const $ = s => document.querySelector(s); let role = 'student', g = 'm';
-  document.querySelectorAll('.login > .seg button').forEach(b => b.onclick = () => { document.querySelectorAll('.login > .seg button').forEach(x => x.setAttribute('aria-checked', x === b)); role = b.dataset.r; $('#gwrap').hidden = role === 'teacher'; $('#pw').placeholder = role === 'teacher' ? 'Teacher password (any)' : 'New name? Choose a password'; });
-  document.querySelectorAll('#gseg button').forEach(b => b.onclick = () => { document.querySelectorAll('#gseg button').forEach(x => x.setAttribute('aria-checked', x === b)); g = b.dataset.g; });
+  const $ = s => document.querySelector(s); let g = 'm';
+  const pick = v => { g = v === 'f' ? 'f' : 'm'; document.querySelectorAll('#gseg button').forEach(x => x.setAttribute('aria-checked', x.dataset.g === g)); };
+  document.querySelectorAll('#gseg button').forEach(b => b.onclick = () => pick(b.dataset.g));
   function show() {
-    const s = Profile.session(); if (!s) { $('#loginBox').hidden = false; $('#choose').hidden = true; return; }
-    if (s.role === 'teacher') { location.href = 'farm/index.html?teacher=1'; return; }
+    const s = Profile.session(); if (!s || !s.name) { $('#loginBox').hidden = false; $('#choose').hidden = true; if (s && s.g) pick(s.g); return; }
     $('#loginBox').hidden = true; $('#choose').hidden = false; $('#hello').textContent = s.name;
     const d = Profile.data(), u = d && d.users && d.users[s.name];
-    $('#stats').innerHTML = u ? `<span>🌱 farm points: ${u.pts || 0}</span><span>🏙 story missions: ${(u.city && u.city.missions) || 0}</span><span>🔥 daily streak: ${u.streak || 0}</span>` : '';
+    $('#stats').innerHTML = u ? `<span>⭐ stars to spend in Fez: ${Math.max(0, (u.pts || 0) - ((u.shop && u.shop.spent) || 0))}</span><span>🏙 story missions: ${(u.city && u.city.missions) || 0}</span><span>🔥 daily streak: ${u.streak || 0}</span>` : '';
   }
   $('#enter').onclick = () => {
-    const n = $('#nm').value.trim(), p = $('#pw').value, e = $('#err');
-    if (!n || !p) { e.textContent = 'Enter your name and password.'; return; }
-    if (role === 'student') {
-      const d = Profile.user(n); const u = d.users[n];
-      if (u.pw && u.pw !== p) { e.textContent = 'Wrong password for this name.'; return; }
-      if (!u.pw) { u.pw = p; Profile.save(d); }
-    }
-    Profile.setSession({ name: n, role, g }); e.textContent = ''; show();
+    const n = $('#nm').value.trim().replace(/\s+/g, ' ').slice(0, 16), e = $('#err');
+    if (!n) { e.textContent = 'Type the name you want to be called.'; $('#nm').focus(); return; }
+    Profile.user(n); Profile.setSession({ name: n, g }); e.textContent = ''; show();
   };
-  ['#nm', '#pw'].forEach(s => $(s).addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#enter').click(); }));
-  $('#out').onclick = () => { Profile.logout(); show(); };
+  $('#nm').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#enter').click(); });
+  $('#out').onclick = () => { const s = Profile.session(); Profile.logout(); $('#nm').value = ''; if (s) pick(s.g); show(); $('#nm').focus(); };
   function travel(to, msg, sub, scen) { $('#tmsg').innerHTML = msg + '<small>' + sub + '</small>'; $('#tsc').textContent = scen; $('#travel').hidden = false; setTimeout(() => location.href = to, 1800); }
   $('#goCity').onclick = () => travel('city.html', 'To Fez!', 'Taking a grand taxi to the old medina…', '🕌');
   $('#goFarm').onclick = () => travel('farm/index.html', 'To the countryside!', 'Jeddi and Jedda are waiting for you…', '🌳');

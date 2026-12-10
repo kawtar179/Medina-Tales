@@ -18,17 +18,17 @@
 
   /* ---------------- state ---------------- */
   const S = window.FEZ_STATE = {
-    name: 'Amine', g: 'm', xp: 0, step: 'start', wallet: M1.money, basket: {}, log: [],
+    name: 'Amine', g: 'm', day: 'mon', xp: 0, step: 'start', wallet: M1.money, basket: {}, log: [],
     memStars: 3, hints: 0, subtitlesShown: false, checks: 0, payFirstTry: 0, payTotal: 0, polite: 0,
     abdellah: null, hammamOk: null, writing: null, rejected: {}, seen: {}, saved: 0, deals: 0, sandals: 0,
     quests: { emma: 'new', sign: 'new', cat: 'locked' }, earned: 0, catFollowing: null, petted: 0, knowsDriss: false, knowsHamid: false
   };
   const XPMAX = 400;
-  function addXP(n, why) { S.xp += n; S.log.push([why, n]); paintHUD(); if (n > 0) { toast('+' + n + ' XP · ' + why); SND.ding(); } }
+  function addXP(n, why) { if (n > 0 && S.boost) n = Math.round(n * S.boost); S.xp += n; S.log.push([why, n]); paintHUD(); if (n > 0) { toast('+' + n + ' XP · ' + why); SND.ding(); } }
   let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 2800); }
   function paintHUD() {
-    $('#hname').textContent = S.name; $('#xpbar').style.width = Math.min(100, S.xp / XPMAX * 100) + '%'; $('#xptext').textContent = 'A2→B1 · ' + S.xp + ' XP';
-    $('#wallet').textContent = '💰 ' + S.wallet + ' dh'; $('#bcount').textContent = Object.values(S.basket).reduce((a, b) => a + (b.qty > 0 ? 1 : 0), 0);
+    $('#hname').textContent = S.name; $('#xpbar').style.width = Math.min(100, S.xp / XPMAX * 100) + '%'; $('#xptext').textContent = 'A2→B1 · ' + S.xp + ' XP' + (S.boost ? ' · 📒 +50%' : ''); paintStars();
+    $('#wallet').textContent = S.day === 'wed' ? '🫙 ' + S.wallet + ' / ' + (F.CAFE ? F.CAFE.goal : 60) + ' dh' : S.day === 'tue' ? '🏫 school day' : S.day === 'thu' ? '🔮 Thursday' : S.day === 'fri' ? '♨️ Friday' : S.day === 'sat' ? '💰 ' + S.wallet + ' dh · Saturday' : '💰 ' + S.wallet + ' dh'; $('#basketBtn').hidden = S.day !== 'mon'; $('#bcount').textContent = Object.values(S.basket).reduce((a, b) => a + (b.qty > 0 ? 1 : 0), 0);
     $('#hintBtn').hidden = !(S.step === 'shop' || S.step === 'fix'); $('#questBtn').hidden = S.step === 'start' || S.step === 'intro';
   }
   function objective(t, beacon) { $('#objtext').textContent = t; const o = $('#obj'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); if (beacon) W.setBeacon(beacon[0], beacon[1]); else W.setBeacon(null); }
@@ -40,6 +40,7 @@
   function react(id, emoji) { const d = document.createElement('div'); d.className = 'react'; d.textContent = emoji; d.dataset.who = id; heads.appendChild(d); setTimeout(() => d.remove(), 1900); }
   const PEOPLE = ['mama', 'abdellah', 'hamid', 'zineb', 'hamza', 'driss', 'emma'];
   function needs(id) {
+    if (window.WEEK) { const r = WEEK.needs(id); if (r !== undefined) return r; }
     if (id === 'mama') return S.step === 'intro' || ((S.step === 'shop' || S.step === 'fix') && hasBasket() && W._zone === 'home');
     if (id === 'emma') return S.quests.emma !== 'done' && (S.step === 'shop' || S.step === 'fix');
     if (id === 'abdellah') return !!S.catFollowing;
@@ -47,7 +48,10 @@
   }
   function frame() {
     const P = W.playerPos(); let near = null, nd = 3.6;
-    PEOPLE.forEach(id => {
+    const who = window.WEEK && WEEK.active() ? WEEK.people().concat(['mama']) : PEOPLE;
+    Object.keys(marks).forEach(id => { if (!who.includes(id)) marks[id].hidden = true; });
+    who.forEach(id => {
+      if (!W.actor(id) || !W.actor(id).g.visible) { if (marks[id]) marks[id].hidden = true; return; }
       const pos = W.npcPos(id); const d = Math.hypot(pos.x - P.x, pos.z - P.z); const h = W.projectHead(id);
       const need = needs(id), showName = d < 13 && !inDlg;
       if (h && (need || showName)) { mark(id, need ? (id === 'emma' ? '?' : '!') : esc(C[id].name), need ? 'hmark' : 'hname'); marks[id].style.left = h.x + 'px'; marks[id].style.top = (h.y - (need ? 4 : 0)) + 'px'; marks[id].hidden = false; }
@@ -55,10 +59,11 @@
       if (d < nd) { nd = d; near = id; }
     });
     $$('.react').forEach(r => { const h = W.projectHead(r.dataset.who); if (h) { r.style.left = h.x + 'px'; r.style.top = (h.y - 30) + 'px'; } });
-    const pr = $('#prompt');
+    const pr = $('#prompt'); pr.onclick = null;
     if (!inDlg && S.step !== 'start' && $('#panel').hidden) {
       if (near) { pr.hidden = false; pr.textContent = 'Press E or click ' + C[near].name + ' to talk'; }
-      else if (W.isPoster()) { pr.hidden = false; pr.textContent = 'Press E to read the poster'; }
+      else if (W.isPoster() && S.day === 'mon') { pr.hidden = false; pr.textContent = 'Press E to read the poster'; }
+      else if (W.isNotice && W.isNotice()) { pr.hidden = false; pr.textContent = 'Press E (or click here) to read the notice 📌'; pr.onclick = () => window.WEEK && WEEK.onNotice(); }
       else pr.hidden = true;
     } else pr.hidden = true;
     SND.update(P, W._zone, 1 / 60);
@@ -72,20 +77,35 @@
   function openDlg(npc) { inDlg = true; W.lock(true); $('#bars').hidden = false; if (npc) W.dialogShot(npc); }
   function closeDlg() { inDlg = false; $('#dlg').hidden = true; $('#bars').hidden = true; W.lock(false); W.follow(); V.stop(); Object.keys(C).forEach(id => W.talking(id, false)); }
   function lineOf(id) { const L = F.LINES[id]; return { who: L[0], text: L[1], clips: [id], id }; }
+  /* personal lines: {name} = the player's name, {hb} / {Hb} = habibi (boy) or habibti (girl) */
+  const HB = () => S.g === 'f' ? 'habibti' : 'habibi';
+  const fill = t => String(t == null ? '' : t).replace(/\{name\}/g, S.name).replace(/\{hb\}/g, HB()).replace(/\{Hb\}/g, HB().charAt(0).toUpperCase() + HB().slice(1));
+  function personal(line) { if (!line || typeof line !== 'object' || !/\{(name|hb|Hb)\}/.test(line.text || '')) return line; return Object.assign({}, line, { text: fill(line.text), personal: true }); }
+  const youIcon = () => S.g === 'f' ? '👧🏽' : '👦🏽';
+  /* ---- the star shop: stars earned at the farm, spent in Fez (js/shop.js) ---- */
+  const SH = window.StarShop;
+  const shopName = () => (S.started ? S.name : (($('#pname') && $('#pname').value.trim().replace(/\s+/g, ' ').slice(0, 16)) || (window.Profile && Profile.session() && Profile.session().name) || ''));
+  function dress() { if (W.setLook) W.setLook(S.g, SH ? SH.look(shopName(), S.g) : null); }
+  function paintStars() { const e = $('#starN'); if (e && SH) e.textContent = SH.stars(shopName()); }
+  function openShop() {
+    if (!SH) return; if (inDlg && S.started) { toast('💬 Finish talking first, then visit the star shop.'); return; }
+    SH.open({ panel: h => panel(h), toast, sound: () => SND.coin() }, { name: shopName(), g: S.g, inGame: !!S.started, onChange: () => { dress(); paintStars(); } });
+  }
   async function play(line, slow) {
+    line = personal(line);
     if (!line.text || (!(line.clips && line.clips.length) && !V.hasVoice() && !line.id)) return;
     const rep = $('#drep'); rep.classList.add('on'); W.talking(line.who, true);
     try { await V.say(Object.assign({}, line, { slow })); } catch (e) { if (!$('#dextra .nosound')) $('#dextra').insertAdjacentHTML('afterbegin', '<p class="note nosound">🔇 Sound could not play here — read the subtitles.</p>'); }
     rep.classList.remove('on'); W.talking(line.who, false);
   }
   function showSpeaker(who) {
-    const c = C[who] || C.you; $('#dpor').textContent = c.icon; $('#dpor').style.setProperty('--c', c.color); $('#dname').textContent = who === 'you' ? S.name : c.name; $('#dname').style.setProperty('--c', c.color); $('#drole').textContent = who === 'you' ? '' : (c.role || '');
+    const c = C[who] || C.you; $('#dpor').textContent = who === 'you' ? youIcon() : c.icon; $('#dpor').style.setProperty('--c', c.color); $('#dname').textContent = who === 'you' ? S.name : c.name; $('#dname').style.setProperty('--c', c.color); $('#drole').textContent = who === 'you' ? '' : (c.role || '');
     $('#dlg').hidden = false;
   }
   async function say(line, opts) {
-    opts = opts || {}; if (typeof line === 'string') line = lineOf(line); current = line;
+    opts = opts || {}; if (typeof line === 'string') line = lineOf(line); line = personal(line); current = line;
     showSpeaker(line.who); $('#dextra').innerHTML = opts.extra || ''; $('#dnext').hidden = opts.wait === false;
-    const shown = opts.display || line.text;
+    const shown = fill(opts.display || line.text);
     $('#dtext').innerHTML = opts.hide ? '<span class="hidden">' + esc(shown) + '</span> <small class="note">(🎧 listen — no subtitles)</small>' : esc(shown);
     $('#drep').onclick = () => play(line); $('#dslow').onclick = () => play(line, true);
     if (opts.react) react(line.who, opts.react);
@@ -112,7 +132,13 @@
       $$('#dextra [data-b]').forEach(b => b.onclick = () => r({ btn: buttons[+b.dataset.b][1] }));
     });
   }
-  async function youSay(text) { showSpeaker('you'); $('#dextra').innerHTML = ''; $('#dtext').textContent = '“' + text + '”'; $('#dnext').hidden = true; W.talking('you', true); await sleep(900); W.talking('you', false); }
+  /* the player speaks too: a boy's voice for habibi, a girl's voice for habibti */
+  async function youSay(text) {
+    text = fill(text); showSpeaker('you'); $('#dextra').innerHTML = ''; $('#dtext').textContent = '“' + text + '”'; $('#dnext').hidden = true; W.talking('you', true);
+    let spoke = false;
+    if (!V.muted && V.mode !== 'clips' && V.hasVoice()) { try { const r = await Promise.race([V.say({ who: S.g === 'f' ? 'you_f' : 'you_m', text }), sleep(1200 + text.length * 120).then(() => 'late')]); spoke = r !== 'late' && r !== 'muted'; if (r === 'late') V.stop(); } catch (e) {} }
+    W.talking('you', false); await sleep(spoke ? 150 : 900);
+  }
   function showTitle(a, b) { const t = $('#title'); t.innerHTML = esc(a) + '<small>' + esc(b) + '</small>'; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; setTimeout(() => t.hidden = true, 3500); }
   async function cine(on) { $('#bars').hidden = !on; W.lock(on); inDlg = on; if (!on) { W.follow(); } }
 
@@ -122,7 +148,7 @@
   async function intro() {
     S.step = 'intro'; $('#hud').hidden = false; paintHUD(); objective('Wake up — Mama is calling you');
     await cine(true);
-    W.place('you', -34.1, 3.6, Math.PI / 2); W.actor('you').sitting = true; W.catPlace('bechir', -34.4, 1.4, 'home'); W.actor('mama').act('stir', 9);
+    W.place('you', -34.1, 3.6, Math.PI / 2); W.actor('you').sitting = true; W.catPlace('bechir', -34.5, 1.6, 'home', .46, Math.PI / 2); W.actor('mama').act('stir', 9);
     W.setDawn(0); W.shot([40, 34, 40], [0, 4, -30], .01); await sleep(60);
     W.shot([-4, 26, 26], [-14, 2, -12], 5.5); showTitle('Fez', 'sunrise over the old medina');
     { const t0 = performance.now(); let k = 0; while ((k = (performance.now() - t0) / 5000) < 1) { W.setDawn(k); await sleep(60); } W.setDawn(1); }
@@ -139,6 +165,7 @@
     runCatAway();
     await say('m_list', { hide: true, extra: '<p class="note">🧠 Memory challenge: Mama will NOT write the list. Listen carefully — there are no subtitles. You can replay with 🔊 and 🐢 while you are at home.</p>' });
     await say('m_money', { react: '💸' }); money(0);
+    if (SH && SH.use(S.name, 'money')) money(20, 'your pocket money from the star shop 💰');
     while (true) {
       const k = await choose(['I’ve got it. I will remember everything!', 'Sorry Mama, can you say the list again, please?', 'What happens if I lose the money?', 'Show me the words (subtitles) — costs 1 memory ⭐'], 'Do you remember the list?');
       if (k === 0) break;
@@ -396,10 +423,11 @@
   /* ---- memory hint ---- */
   async function hint() {
     if (!(S.step === 'shop' || S.step === 'fix')) return;
-    S.hints++; S.memStars = Math.max(1, S.memStars - 1);
+    const tea = SH && SH.use(S.name, 'tea');
+    if (!tea) { S.hints++; S.memStars = Math.max(1, S.memStars - 1); }
     const m = $('#memo'); m.hidden = false; let n = 4;
     const draw = () => m.innerHTML = '<span class="count">' + n + '</span>' + M1.list.map(x => '• ' + esc(x.say)).join('<br>');
-    draw(); toast('💡 Hint used · −1 memory ⭐');
+    draw(); toast(tea ? '🍵 Memory mint tea: a free hint!' : '💡 Hint used · −1 memory ⭐');
     while (n > 0) { await sleep(1000); n--; draw(); }
     m.hidden = true;
   }
@@ -540,8 +568,8 @@
     (S.hammamOk ? ok : review).push('three o’clock in the afternoon');
     if (S.quests.emma === 'done') ok.push('go straight on · turn left'); else review.push('giving directions');
     saveReview(ok, review);
-    try { // real answers go to the shared profile → teacher dashboard
-      const ses = window.Profile && Profile.session(), who = (ses && ses.role === 'student') ? ses.name : S.name;
+    try { // real answers go to the shared profile (progress shared with the farm)
+      const ses = window.Profile && Profile.session(), who = (ses && ses.name) || S.name;
       window.Profile && Profile.recordCity(who, { mission: M1.title, xp: S.xp, stars: memory + listening + barg + manners + writing, saved: S.saved, quests: done, sandals: S.sandals,
         priceAnswers: S.payTotal, priceRight: S.payFirstTry, memoryItems: M1.list.length, memoryRight: S.checks === 1 && !S.hints ? M1.list.length : Math.max(0, M1.list.length - 2 * (S.checks - 1) - S.hints),
         message: S.writing, readingTasks: S.quests.cat === 'done' ? 1 + (S.wrongCats || 0) : 0, readingRight: S.quests.cat === 'done' ? 1 : 0 });
@@ -553,9 +581,10 @@
       ${ach.length ? '<h3>Achievements</h3><div>' + ach.map(a => '<span class="tag ok">' + esc(a) + '</span>').join('') + '</div>' : ''}
       <h3>Words & phrases</h3><div>${ok.map(w => `<span class="tag ok">✔ ${esc(w)}</span>`).join('')}${review.map(w => `<span class="tag rev">↻ ${esc(w)}</span>`).join('')}</div>
       <p class="note">↻ = you will meet these again in later missions (spaced repetition).</p>
-      <h3>Coming in the full game</h3><div class="soon"><div><b>🏫</b>School<br><small>teacher’s instructions, group work, exams</small></div><div><b>☕</b>Café Yassine<br><small>order, understand the waiter, chat</small></div><div><b>🔮</b>Dar Chouwafa<br><small>riddles about your secret crush</small></div></div>
-      <div class="row" style="margin-top:14px"><button class="btn" id="again">↻ Play again</button><button class="btn ghost" id="explore">Keep exploring Fez</button></div>`, true);
-    $('#again').onclick = () => location.reload(); $('#explore').onclick = () => { closePanel(); W.actor('you').sitting = false; };
+      <h3>Next in your week</h3><div class="soon"><div><b>🕌</b>Tuesday: School<br><small>late note, dictation, quiz battle</small></div><div><b>☕</b>Wednesday: Café Yassine<br><small>earn money for the trip</small></div><div><b>🔮</b>Thursday: Dar Chouafa<br><small>coming next</small></div></div>
+      <div class="row" style="margin-top:14px"><button class="btn gold" id="nextDay">Go to Tuesday →</button><button class="btn ghost" id="again">↻ Play again</button><button class="btn ghost" id="explore">Keep exploring Fez</button></div>`, true);
+    try { window.WEEK && WEEK.markDone('mon'); } catch (e) {} $('#nextDay').onclick = () => { location.href = 'city.html?day=tue'; };
+    $('#again').onclick = () => { location.href = 'city.html?day=mon'; }; $('#explore').onclick = () => { closePanel(); W.actor('you').sitting = false; };
   }
   function saveReview(ok, rev) {
     try { const k = 'fez-words', d = JSON.parse(localStorage.getItem(k) || '{}'), now = Date.now();
@@ -571,12 +600,15 @@
   $('#pclose').onclick = closePanel; $('#panel').onclick = e => { if (e.target.id === 'panel' && !panelModal) closePanel(); };
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#panel').hidden && !panelModal) closePanel();
-    if (e.key.toLowerCase() === 'e' && !inDlg && $('#panel').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && W.isPoster()) posterPanel();
+    if (e.key.toLowerCase() === 'e' && !inDlg && $('#panel').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && W.isPoster() && S.day === 'mon') posterPanel();
+    if (e.key.toLowerCase() === 'e' && !inDlg && $('#panel').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && W.isNotice && W.isNotice() && window.WEEK) WEEK.onNotice();
   });
   function posterPanel() { panel('<h2>📜 A poster on the wall</h2><div class="poster"><b>LOST CAT!</b><br>Name: <b>BECHIR</b><br>Orange fur · <b>white paws</b><br>A <b>blue collar</b><br>Very friendly, loves sardines<br><br>Please bring him to <b>Si Abdellah</b><br>(the little square near the fountain)</div>'); if (S.quests.cat === 'locked') S.quests.cat = 'active'; }
   $('#basketBtn').onclick = () => { const ks = Object.keys(S.basket).filter(k => S.basket[k].qty > 0);
     panel(`<h2>🧺 Your basket</h2>${ks.length ? '<ul class="basket">' + ks.map(k => `<li><span>${itemOf(k).icon} ${esc(O.describe(k, S.basket[k].qty, F.SHOPS))}</span><span>${S.basket[k].paid} dh</span></li>`).join('') + '</ul>' : '<p>Empty for now.</p>'}<p><b>Money left: ${S.wallet} dh</b> (Mama gave you ${M1.money} dh${S.earned ? ', you earned ' + S.earned + ' dh' : ''}) · saved by bargaining: ${S.saved} dh</p><p class="note">This is what you bought — not Mama’s list. The list is in your memory! 🧠</p>`); };
-  $('#hintBtn').onclick = hint; $('#questBtn').onclick = questsPanel;
+  $('#hintBtn').onclick = hint; if ($('#shopBtn')) $('#shopBtn').onclick = openShop; if ($('#shopStart')) $('#shopStart').onclick = openShop;
+  if ($('#pname')) $('#pname').addEventListener('input', () => { dress(); paintStars(); }); $('#questBtn').onclick = () => (window.WEEK && WEEK.active() ? WEEK.questsPanel() : questsPanel());
+  if ($('#clueBtn')) $('#clueBtn').onclick = () => window.WEEK && WEEK.cluesPanel();
   $('#sndBtn').onclick = soundPanel;
   async function soundPanel() {
     await V.ready();
@@ -599,13 +631,14 @@
   }
 
   /* ---------------- start ---------------- */
-  $$('.seg button').forEach(b => b.onclick = () => { $$('.seg button').forEach(x => x.setAttribute('aria-checked', x === b)); S.g = b.dataset.g; });
+  function setGender(g) { S.g = g === 'f' ? 'f' : 'm'; $$('.seg button').forEach(x => x.setAttribute('aria-checked', x.dataset.g === S.g)); $('#hud .avatar').textContent = youIcon(); dress(); paintStars(); }
+  $$('.seg button').forEach(b => b.onclick = () => setGender(b.dataset.g));
   $('#pname').onkeydown = e => { if (e.key === 'Enter') $('#begin').click(); };
   let soukSeen = false;
   const ok = W.init($('#gl'), {
-    onNpc: id => { if (inDlg) return; if (id === 'mama') mama(); else if (id === 'abdellah') neighbour(false); else if (id === 'emma') emmaQuest(); else if (id === 'baba') return; else shop(id); },
+    onNpc: id => { if (inDlg) return; if (window.WEEK && WEEK.onNpc(id)) return; if (S.day !== 'mon') return; if (id === 'mama') mama(); else if (id === 'abdellah') neighbour(false); else if (id === 'emma') emmaQuest(); else if (id === 'baba') return; else shop(id); },
     onCat: id => onCat(id),
-    onZone: async z => { if (inDlg) return;
+    onZone: async z => { if (window.WEEK && WEEK.onZone(z)) return; if (inDlg) return;
       if (z === 'square' && (S.step === 'shop' || S.step === 'fix') && !S.abdellah) { W.walkTo(-7, -2.6, () => { W.face('abdellah'); neighbour(true); }); }
       if (z === 'souk' && !soukSeen && S.step !== 'start' && S.step !== 'intro') { soukSeen = true; muleScene(); }
       if (z === 'home' && (S.step === 'shop' || S.step === 'fix') && hasBasket()) objective('Show Mama the basket — click her or press E near her', W.npcPos('mama') && [W.npcPos('mama').x + 1.2, W.npcPos('mama').z + 1.2]); },
@@ -625,7 +658,22 @@
   }
   if (!ok) { $('#start .arch').insertAdjacentHTML('beforeend', '<p class="fb bad">Your browser cannot show 3D (WebGL). Try Chrome, Edge or Firefox, and enable hardware acceleration.</p>'); $('#begin').disabled = true; }
   $('#farmBtn').onclick = () => { V.stop(); $('#travel').hidden = false; setTimeout(() => location.href = 'farm/index.html', 1700); };
-  { const ses = window.Profile && Profile.session(); if (ses && ses.role === 'student') { $('#pname').value = ses.name; S.g = ses.g || 'm'; $$('.seg button').forEach(x => x.setAttribute('aria-checked', x.dataset.g === S.g)); } }
-  $('#begin').onclick = () => { S.name = ($('#pname').value.trim() || (S.g === 'f' ? 'Salma' : 'Amine')).slice(0, 16); $('#start').hidden = true; SND.start(); V.say({ who: 'mama', text: '' }).catch(() => {}); intro(); };
+  { const ses = window.Profile && Profile.session(); if (ses && ses.name) $('#pname').value = ses.name; if (ses) setGender(ses.g); }
+  /* choose the day of the week */
+  let day = (new URLSearchParams(location.search).get('day') || 'mon').replace(/[^a-z]/g, '');
+  if (window.FEZ.WEEK && $('#days')) {
+    const prog = window.WEEK ? WEEK.progress() : { done: {} };
+    if (!F.WEEK.days.some(d => d.id === day && !d.locked)) day = 'mon';
+    $('#days').innerHTML = F.WEEK.days.map(d => `<button type="button" class="day${d.id === day ? ' sel' : ''}" data-d="${d.id}" ${d.locked ? 'disabled' : ''}><b>${d.icon}</b><span>${esc(d.name)}</span><small>${esc(d.place)}${prog.done[d.id] ? ' ✔' : d.locked ? ' · soon' : ''}</small></button>`).join('');
+    const label = () => { $('#begin').textContent = ({ mon: 'Begin Monday morning →', tue: 'Begin Tuesday at school →', wed: 'Begin Wednesday at the café →', thu: 'Begin Thursday night at Dar Chouafa →', fri: 'Begin Friday at the hammam →', sat: 'Begin Saturday: solve the mystery →' })[day]; };
+    $$('#days .day').forEach(b => b.onclick = () => { day = b.dataset.d; $$('#days .day').forEach(x => x.classList.toggle('sel', x === b)); label(); }); label();
+  }
+  $('#begin').onclick = () => { S.name = ($('#pname').value.trim().replace(/\s+/g, ' ') || (S.g === 'f' ? 'Salma' : 'Amine')).slice(0, 16); setGender(S.g);
+    if (window.Profile) { const ses = Profile.session(); if (!ses || ses.name !== S.name || ses.g !== S.g) { Profile.user(S.name); Profile.setSession({ name: S.name, g: S.g }); } }
+    S.started = true; dress();
+    if (SH && SH.use(S.name, 'book')) { S.boost = 1.5; setTimeout(() => toast('📒 Golden notebook: +50% XP today!'), 2500); }
+    $('#start').hidden = true; SND.start(); V.say({ who: 'mama', text: '' }).catch(() => {});
+    S.day = day; if (day === 'mon') { W.setOpen && (W.setOpen('school', false), W.setOpen('cafe', false)); intro(); } else WEEK.start(day); };
+  window.FEZ_UI = { S, fill, personal, openShop, dress, say, choose, ask, youSay, openDlg, closeDlg, panel, closePanel, addXP, money, objective, toast, react, showTitle, cine, chooseWith, paintHUD, play, lineOf, saveReview, inDlg: () => inDlg };
   window.FEZ_GAME = { S, shop, mama, neighbour, judge, hint, results, emmaQuest, signQuest, onCat, deliverCat, bargain, ending, muleScene, writeToDad };
 })();

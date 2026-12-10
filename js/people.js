@@ -51,6 +51,8 @@
     } else {
       add(spine, lathe('torso', [[0, -.05], [.17, -.05], [.19, .1], [.18, .3], [.2, .42], [.16, .5], [.06, .55], [0, .55]]), shirt);
       if (o.vest) add(spine, lathe('vest', [[.0, .12], [.195, .12], [.19, .3], [.205, .42], [.165, .5], [0, .5]]), M(o.vest, { roughness: .7 }));
+      // a girl's dress: a flared skirt from the waist to the knees
+      if (o.skirt) H.skirt = add(body, lathe('skirt', [[0, .52], [.27, .52], [.23, .7], [.185, .9], [.16, 1.0], [0, 1.0]], 22), M(o.skirt, { roughness: .85, side: THREE.DoubleSide }));
     }
     if (o.apron) { const a = add(o.robe ? body : spine, geo('apron' + (o.robe ? 'r' : ''), () => new THREE.CylinderGeometry(o.robe ? .245 : .2, o.robe ? .3 : .215, .62, 16, 1, true, -Math.PI * .32, Math.PI * .64)), M(o.apron, { side: THREE.DoubleSide, roughness: .9 }), 0, o.robe ? .72 : .02, o.robe ? .012 : 0); a.castShadow = false; add(o.robe ? body : spine, geo('apstr', () => new THREE.TorusGeometry(.215, .008, 4, 24)), M(o.apron), 0, o.robe ? 1.03 : .32, 0).rotation.x = Math.PI / 2; }
     if (o.backpack) { add(spine, geo('bp', () => new THREE.BoxGeometry(.3, .36, .14)), M(o.backpack), 0, .28, -.2); }
@@ -72,6 +74,7 @@
     if (o.hair && !o.scarf) { const h = add(head, geo('hair' + (o.hairStyle || ''), () => new THREE.SphereGeometry(.132, 18, 12, 0, Math.PI * 2, 0, Math.PI * (o.hairStyle === 'long' ? .72 : .52))), M(o.hair, { roughness: .9 }), 0, .02, -.012); h.scale.set(.96, 1.1, 1.02);
       if (o.hairStyle === 'bun') add(head, sph(.055, 12, 10), M(o.hair, { roughness: .9 }), 0, .1, -.11);
       if (o.hairStyle === 'long') { const l = add(head, cyl(.1, .12, .22, 14), M(o.hair, { roughness: .9 }), 0, -.08, -.06); l.scale.z = .6; } }
+    if (o.hairband && o.hair && !o.scarf) { const hb = add(head, geo('hband', () => new THREE.TorusGeometry(.142, .014, 6, 24, Math.PI)), M(o.hairband, { roughness: .5 }), 0, .03, -.01); hb.rotation.x = -.35; hb.scale.y = 1.08; }
     if (o.scarf) {
       const sc = add(head, geo('scarf', () => new THREE.SphereGeometry(.15, 20, 14, Math.PI * .75, Math.PI * 1.5, 0, Math.PI * .78)), M(o.scarf, { side: THREE.DoubleSide, roughness: .85 }), 0, .008, -.01);
       add(spine, lathe('drape', [[.065, .64], [.09, .6], [.15, .53], [.19, .47], [.0, .46]]), M(o.scarf, { roughness: .85, side: THREE.DoubleSide }));
@@ -137,6 +140,16 @@
           case 'facepalm': H.shR.rotation.x = -2.2 * e; H.elR.rotation.x = -2.2 * e; H.head.rotation.x = .25 * e; break;
           case 'yawn': H.shL.rotation.z = -2.9 * e; H.shR.rotation.z = 2.9 * e; H.mouth.scale.y = .2 + .9 * e; H.spine.rotation.x = -.15 * e; break;
           case 'stir': H.shR.rotation.x = -.8; H.elR.rotation.x = -.9 + Math.sin(t * 6) * .25; H.shR.rotation.z = .3 + Math.cos(t * 6) * .15; break;
+          case 'pour': H.shR.rotation.x = -2.5 * e; H.elR.rotation.x = -.3 * e; H.shL.rotation.x = -.7 * e; H.elL.rotation.x = -.9 * e; H.spine.rotation.x = -.08 * e; break;
+          case 'write': H.shR.rotation.x = -.9 * e; H.elR.rotation.x = -.9 * e + Math.sin(t * 9) * .08; H.head.rotation.x = .3 * e; break;
+          case 'read': H.shL.rotation.x = H.shR.rotation.x = -1 * e; H.elL.rotation.x = H.elR.rotation.x = -1 * e; H.head.rotation.x = .25 * e; break;
+          case 'ring': H.shR.rotation.z = 2.4 * e; H.elR.rotation.z = Math.sin(t * 16) * .5; break;
+          case 'dance': { const e2 = Math.min(1, H.actT * 1.5, (H.actDur - H.actT) * 1.5); H.shL.rotation.z = (-2.3 + Math.sin(t * 3.1) * .5) * e2; H.shR.rotation.z = (2.3 + Math.sin(t * 3.1 + 1) * .5) * e2; H.elL.rotation.z = Math.sin(t * 6) * .6 * e2; H.elR.rotation.z = Math.sin(t * 6 + 2) * .6 * e2;
+            H.spine.rotation.y = Math.sin(t * 2.4) * .5 * e2; H.spine.rotation.z = Math.sin(t * 1.6) * .18 * e2; H.head.rotation.z = Math.sin(t * 3.2) * .3 * e2; H.head.rotation.x = (.2 + Math.sin(t * 4.8) * .2) * e2; body.position.y += Math.abs(Math.sin(t * 4.8)) * .06 * e2; break; }
+          case 'drum': { const e2 = Math.min(1, H.actT * 2, (H.actDur - H.actT) * 2); const c = Math.abs(Math.sin(t * 9.4)); H.shL.rotation.x = H.shR.rotation.x = -1.1 * e2; H.elL.rotation.x = H.elR.rotation.x = -.6 * e2; H.shL.rotation.z = -(.15 + c * .35) * e2; H.shR.rotation.z = (.15 + c * .35) * e2; H.head.rotation.x = Math.sin(t * 4.7) * .12 * e2; break; }
+          case 'pluck': { const e2 = Math.min(1, H.actT * 2, (H.actDur - H.actT) * 2); H.shL.rotation.x = -.9 * e2; H.elL.rotation.x = -1.2 * e2; H.shR.rotation.x = -.5 * e2; H.elR.rotation.x = (-1 + Math.sin(t * 14) * .15) * e2; H.head.rotation.x = (.15 + Math.sin(t * 2.3) * .1) * e2; H.spine.rotation.y = Math.sin(t * 2.3) * .1 * e2; break; }
+          case 'scrub': { const e2 = Math.min(1, H.actT * 2, (H.actDur - H.actT) * 2); H.shR.rotation.x = -1.2 * e2; H.elR.rotation.x = (-.4 + Math.sin(t * 10) * .35) * e2; H.shL.rotation.x = -.8 * e2; H.spine.rotation.x = .25 * e2; break; }
+          case 'kneel': { const e2 = Math.min(1, H.actT * 2, (H.actDur - H.actT) * 2); H.kneeL.rotation.x = H.kneeR.rotation.x = 1.6 * e2; H.thighL.rotation.x = H.thighR.rotation.x = -1.1 * e2; body.position.y = -.38 * e2; H.shR.rotation.x = -1.3 * e2; break; }
           case 'sandal': H.shR.rotation.x = -2.6 * e; H.elR.rotation.x = -1.3 * e; H.head.rotation.x = -.15 * e; break;
         }
         if (H.actT >= H.actDur) H.actName = null;
@@ -177,7 +190,7 @@
       else if (C.t <= 0) {
         const r = Math.random();
         if (C.state === 'sleep' && r < .6) { C.t = 4 + Math.random() * 6; }
-        else if (r < .45 && ctx.roam) { const p = ctx.roam(o); if (p) { C.target = p; C.state = 'walk'; C.t = 12; } }
+        else if (r < .45 && ctx.roam && !C.perch) { const p = ctx.roam(o); if (p) { C.target = p; C.state = 'walk'; C.t = 12; } }
         else if (r < .65) { C.state = 'groom'; C.t = 3 + Math.random() * 3; }
         else if (r < .8 && o.sleepy) { C.state = 'sleep'; C.t = 8 + Math.random() * 8; }
         else { C.state = 'sit'; C.t = 2 + Math.random() * 4; }

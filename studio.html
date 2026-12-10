@@ -40,6 +40,8 @@
   <div id="list"></div>
 </main>
 <script src="js/story.js"></script>
+<script src="js/week-data.js"></script>
+<script src="js/week-data2.js"></script>
 <script src="js/voicestore.js"></script>
 <script>
 (function(){
@@ -55,7 +57,7 @@
     $('#prog').style.width = (done / total * 100) + '%'; $('#progt').textContent = done + ' of ' + total + ' lines recorded';
     $('#list').innerHTML = Object.entries(groups).map(([who, L]) => { const c = F.CHARACTERS[who];
       return `<div class="card"><h2>${c.icon} ${esc(c.name)} <small style="font:600 14px Nunito,sans-serif;color:#6f5a48">${esc(c.role || '')}</small></h2>` +
-        L.map(([id, t]) => `<div class="line" data-id="${id}"><div><div class="t">${esc(t)}</div><small>${id}${have.has(id) ? ' · <span class="done">✔ recorded</span>' : ''}</small></div>
+        L.map(([id, t]) => `<div class="line" data-id="${id}"><div><div class="t">${esc(t).replace(/\{name\}/g, '<i>[your name]</i>').replace(/\{[hH]b\}/g, '<i>[habibi / habibti]</i>')}</div><small>${id}${have.has(id) ? ' · <span class="done">✔ recorded</span>' : ''}</small></div>
         <div class="tools"><button class="rec">● Record</button><button class="play" ${have.has(id) ? '' : 'disabled'}>▶</button><button class="del" ${have.has(id) ? '' : 'disabled'}>🗑</button></div></div>`).join('') + '</div>'; }).join('');
     document.querySelectorAll('.line').forEach(row => {
       const id = row.dataset.id;

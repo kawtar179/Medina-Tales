@@ -67,6 +67,8 @@
     // school
     ['📚', 'books', 'School', 'Put your ___ in your bag.'], ['✏️', 'pencil', 'School', 'Write with a ___, not a pen.'], ['📏', 'ruler', 'School', 'Draw a straight line with a ___.'], ['🎒', 'schoolbag', 'School', 'My ___ is very heavy.'],
     ['🧮', 'maths', 'School', 'In ___ we learn numbers.'], ['🔔', 'bell', 'School', 'The ___ rings at the end of the lesson.'], ['📝', 'homework', 'School', 'I do my ___ after school.'], ['🧪', 'science', 'School', 'In ___ we do experiments.'],
+    ['🍵', 'teapot', 'At the café', 'Ba Larbi pours mint tea from the ___.'], ['🧾', 'bill', 'At the café', 'Can we have the ___, please?'], ['🪙', 'change', 'At the café', 'Here is your ___: five dirhams.'], ['🍽️', 'menu', 'At the café', 'Look at the ___ and choose a drink.'],
+    ['🧑‍🍳', 'waiter', 'At the café', 'The ___ brings the tray to the table.'], ['🥤', 'thirsty', 'At the café', 'It is hot today. I am very ___.'], ['🧊', 'cold', 'At the café', 'I would like a ___ orange juice, please.'], ['🃏', 'cards', 'At the café', 'The old men play ___ every afternoon.'],
     // time & days
     ['📅', 'calendar', 'Time & days', 'Look at the ___ to find the date.'], ['🕐', 'one o’clock', 'Time & days', 'Lunch is at ___.'], ['🌅', 'morning', 'Time & days', 'I have breakfast in the ___.'], ['🌙', 'night', 'Time & days', 'We sleep at ___.'],
     ['🗓️', 'weekend', 'Time & days', 'Saturday and Sunday are the ___.'], ['⌛', 'minute', 'Time & days', 'Wait a ___, please!'], ['🎂', 'birthday', 'Time & days', 'My ___ is on the fifth of May.'],
